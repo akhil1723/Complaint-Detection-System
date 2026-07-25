@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Profile</title>
+<style>
+:root { --brand:#0f3460; --brand-dark:#0a2647; }
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family:'Segoe UI',sans-serif; background:#f0f2f5; color:#333; }
+.topbar { background:var(--brand-dark); color:white; padding:12px 28px; display:flex; align-items:center; gap:16px; justify-content:space-between; }
+.topbar a { color:#cfd8e3; text-decoration:none; font-size:14px; padding:6px 12px; border-radius:6px; }
+.topbar a:hover, .topbar a.active { background:var(--brand); color:white; }
+.nav { display:flex; gap:6px; }
+.container { max-width:700px; margin:0 auto; padding:24px; }
+.card { background:white; border-radius:10px; padding:26px; box-shadow:0 2px 8px rgba(0,0,0,0.06); margin-bottom:20px; }
+.card h2 { font-size:15px; color:var(--brand); margin-bottom:18px; }
+.profile-head { display:flex; align-items:center; gap:16px; margin-bottom:8px; }
+.avatar { width:60px; height:60px; border-radius:50%; background:var(--brand); color:white; display:flex; align-items:center; justify-content:center; font-size:24px; font-weight:700; }
+.profile-head .name { font-size:20px; font-weight:700; }
+.profile-head .email { color:#888; font-size:14px; }
+.mystats { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin-top:16px; }
+.mystat { background:#f8f9fa; border-radius:8px; padding:16px; text-align:center; }
+.mystat .v { font-size:26px; font-weight:700; color:var(--brand-dark); }
+.mystat .l { font-size:12px; color:#888; margin-top:4px; }
+.form-group { margin-bottom:14px; }
+.form-group label { display:block; font-size:12px; color:#666; margin-bottom:5px; }
+.form-group input { width:100%; padding:10px 12px; border:1px solid #ddd; border-radius:6px; font-size:14px; }
+.btn { padding:11px 24px; background:var(--brand); color:white; border:none; border-radius:6px; cursor:pointer; font-weight:600; font-size:14px; }
+.msg { display:none; padding:10px; border-radius:6px; font-size:13px; margin-top:10px; }
+.msg.ok { background:#eafaf1; color:#1e8449; }
+.msg.err { background:#fdecea; color:#c0392b; }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <div style="font-weight:700;font-size:17px;">👤 My Profile</div>
+  <div class="nav">
+    <a href="/dashboard">Dashboard</a>
+    {% if user_role == 'admin' %}<a href="/analytics">Analytics</a><a href="/settings">Settings</a><a href="/audit">Audit</a><a href="/skipped">Skipped</a>{% endif %}
+    <a href="/profile" class="active">Profile</a>
+  </div>
+  <div style="font-size:13px;color:#cfd8e3;"><a href="/logout">Logout</a></div>
+</div>
+
+<div class="container">
+  <div class="card">
+    <div class="profile-head">
+      <div class="avatar">{{ user_name[0]|upper }}</div>
+      <div>
+        <div class="name">{{ user_name }}</div>
+        <div class="email">{{ user_email }} • {{ user_role|upper }}</div>
+      </div>
+    </div>
+    <div class="mystats">
+      <div class="mystat"><div class="v" id="ms-total">0</div><div class="l">Assigned Tickets</div></div>
+      <div class="mystat"><div class="v" id="ms-open">0</div><div class="l">Active</div></div>
+      <div class="mystat"><div class="v" id="ms-resolved">0</div><div class="l">Closed</div></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>🔒 Change Password</h2>
+    <div class="form-group"><label>Current Password</label><input type="password" id="cur"></div>
+    <div class="form-group"><label>New Password (min 6 chars)</label><input type="password" id="new"></div>
+    <div class="form-group"><label>Confirm New Password</label><input type="password" id="confirm"></div>
+    <button class="btn" onclick="changePw()">Update Password</button>
+    <div class="msg" id="pw-msg"></div>
+  </div>
+</div>
+
+<script>
+async function loadStats(){
+  const s=await(await fetch('/api/user/mystats')).json();
+  document.getElementById('ms-total').textContent=s.total;
+  document.getElementById('ms-open').textContent=s.open;
+  document.getElementById('ms-resolved').textContent=s.resolved;
+}
+async function changePw(){
+  const cur=document.getElementById('cur').value, nw=document.getElementById('new').value, cf=document.getElementById('confirm').value;
+  const msg=document.getElementById('pw-msg');
+  if(nw!==cf){ showMsg('New passwords do not match',false); return; }
+  const r=await(await fetch('/api/auth/change_password',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({current_password:cur,new_password:nw})})).json();
+  if(r.success){ showMsg('✅ Password updated!',true); document.getElementById('cur').value=''; document.getElementById('new').value=''; document.getElementById('confirm').value=''; }
+  else showMsg(r.error||'Failed',false);
+}
+function showMsg(m,ok){ const e=document.getElementById('pw-msg'); e.textContent=m; e.className='msg '+(ok?'ok':'err'); e.style.display='block'; }
+loadStats();
+</script>
+</body>
+</html>

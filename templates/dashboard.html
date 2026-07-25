@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard — Ticket System</title>
+<style>
+:root { --brand:#0f3460; --brand-dark:#0a2647; --accent:#e94560; }
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family:'Segoe UI',sans-serif; background:#f0f2f5; color:#333; }
+.topbar { background:var(--brand-dark); color:white; padding:12px 28px; display:flex; align-items:center; justify-content:space-between; }
+.topbar-left { display:flex; align-items:center; gap:14px; }
+.topbar-left img { height:34px; }
+.topbar-left .logo-text { font-size:17px; font-weight:700; }
+.role-badge { background:var(--brand); padding:3px 10px; border-radius:20px; font-size:11px; font-weight:600; text-transform:uppercase; }
+.role-badge.admin { background:var(--accent); }
+.nav { display:flex; gap:6px; }
+.nav a { color:#cfd8e3; text-decoration:none; font-size:13px; padding:6px 12px; border-radius:6px; }
+.nav a:hover, .nav a.active { background:var(--brand); color:white; }
+.topbar-right { display:flex; align-items:center; gap:14px; font-size:13px; }
+.topbar-right span { color:#cfd8e3; }
+.topbar-right a { color:#cfd8e3; text-decoration:none; }
+.topbar-right a:hover { color:white; }
+.container { max-width:1400px; margin:0 auto; padding:24px; }
+.stats { display:grid; grid-template-columns:repeat(6,1fr); gap:12px; margin-bottom:22px; }
+@media (max-width: 1000px) {
+  .stats { grid-template-columns:repeat(3,1fr); }
+}
+@media (max-width: 600px) {
+  .stats { grid-template-columns:repeat(2,1fr); }
+  .container { padding:12px; }
+  .topbar { padding:12px 14px; flex-wrap:wrap; gap:8px; }
+  .filters { flex-direction:column; align-items:stretch; }
+  .tickets-table, .users-table { overflow-x:auto; }
+  table { min-width:640px; }
+}
+.stat-card { background:white; border-radius:10px; padding:16px; box-shadow:0 2px 8px rgba(0,0,0,0.06); border-left:4px solid #ddd; cursor:pointer; transition:transform 0.15s, box-shadow 0.15s; }
+.stat-card:hover { transform:translateY(-2px); box-shadow:0 6px 16px rgba(0,0,0,0.12); }
+.stat-card.active { outline:2px solid var(--brand); }
+.stat-card.total { border-color:var(--brand); }
+.stat-card.open { border-color:#e74c3c; }
+.stat-card.progress { border-color:#f39c12; }
+.stat-card.pending { border-color:#9b59b6; }
+.stat-card.resolved { border-color:#27ae60; }
+.stat-card.overdue { border-color:var(--accent); }
+.stat-card .label { font-size:11px; color:#888; text-transform:uppercase; letter-spacing:0.04em; margin-bottom:6px; }
+.stat-card .value { font-size:26px; font-weight:700; color:var(--brand-dark); }
+.stat-card.overdue .value { color:var(--accent); }
+.filters { background:white; border-radius:10px; padding:14px 18px; margin-bottom:16px; display:flex; gap:12px; align-items:center; flex-wrap:wrap; box-shadow:0 2px 8px rgba(0,0,0,0.06); }
+.filters label { font-size:13px; color:#666; }
+.filters select, .filters input { padding:8px 10px; border:1px solid #ddd; border-radius:6px; font-size:13px; }
+.search-box { flex:1; min-width:180px; }
+.btn { padding:8px 18px; border-radius:6px; border:none; cursor:pointer; font-size:13px; font-weight:500; }
+.btn-primary { background:var(--brand); color:white; }
+.btn-danger { background:#e74c3c; color:white; }
+.tabs { display:flex; gap:4px; margin-bottom:18px; }
+.tab { padding:8px 20px; border-radius:8px; cursor:pointer; font-size:14px; font-weight:500; color:#666; background:white; border:1px solid #ddd; }
+.tab.active { background:var(--brand); color:white; border-color:var(--brand); }
+.tickets-table, .users-table { background:white; border-radius:10px; box-shadow:0 2px 8px rgba(0,0,0,0.06); overflow:hidden; }
+table { width:100%; border-collapse:collapse; }
+th { background:#f8f9fa; padding:12px 16px; text-align:left; font-size:11px; color:#666; text-transform:uppercase; letter-spacing:0.04em; border-bottom:1px solid #eee; }
+td { padding:13px 16px; border-bottom:1px solid #f0f0f0; font-size:14px; }
+tbody tr:hover { background:#fafafa; cursor:pointer; }
+.badge { display:inline-block; padding:3px 10px; border-radius:20px; font-size:11px; font-weight:600; }
+.badge-high { background:#fdecea; color:#c0392b; }
+.badge-medium { background:#fef9e7; color:#d68910; }
+.badge-low { background:#eafaf1; color:#1e8449; }
+.badge-Open { background:#fdecea; color:#c0392b; }
+.badge-In-Progress { background:#fef9e7; color:#d68910; }
+.badge-Pending-Resolution { background:#f3e5f5; color:#7b1fa2; }
+.badge-Resolved { background:#eafaf1; color:#1e8449; }
+.badge-Closed { background:#f0f0f0; color:#666; }
+.sla { font-size:11px; font-weight:600; padding:2px 8px; border-radius:12px; }
+.sla-ok { background:#eafaf1; color:#1e8449; }
+.sla-urgent { background:#fef9e7; color:#d68910; }
+.sla-overdue { background:#fdecea; color:#c0392b; }
+.sla-met { background:#f0f0f0; color:#888; }
+.empty { text-align:center; padding:60px; color:#aaa; }
+.dot { display:inline-block; width:8px; height:8px; border-radius:50%; background:#27ae60; animation:pulse 2s infinite; margin-right:5px; }
+@keyframes pulse { 0%,100%{opacity:1}50%{opacity:0.4} }
+.modal { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.5); z-index:1000; }
+.modal.show { display:flex; align-items:center; justify-content:center; }
+.modal-box { background:white; border-radius:12px; padding:26px; width:480px; max-width:95%; }
+.modal-box h3 { font-size:16px; margin-bottom:18px; }
+.form-group { margin-bottom:14px; }
+.form-group label { display:block; font-size:12px; color:#666; margin-bottom:5px; }
+.form-group input, .form-group select, .form-group textarea { width:100%; padding:9px 12px; border:1px solid #ddd; border-radius:6px; font-size:14px; }
+.modal-actions { display:flex; gap:10px; justify-content:flex-end; margin-top:16px; }
+.btn-cancel { background:#f0f0f0; color:#333; }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <div class="topbar-left">
+    <img src="/static/logo.png" alt="Logo" onerror="this.style.display='none';document.getElementById('logo-text').style.display='inline';">
+    <span class="logo-text" id="logo-text" style="display:none;">Ticket System</span>
+    <span class="role-badge {{ user_role }}">{{ user_role }}</span>
+  </div>
+  <div class="nav">
+    <a href="/dashboard" class="active">Dashboard</a>
+    {% if user_role == 'admin' %}<a href="/analytics">Analytics</a><a href="/settings">Settings</a><a href="/audit">Audit</a><a href="/skipped">Skipped</a>{% endif %}
+    <a href="/profile">Profile</a>
+  </div>
+  <div class="topbar-right">
+    {% if user_role == 'admin' %}
+    <div style="position:relative;cursor:pointer;" onclick="toggleBell()">
+      <span style="font-size:20px;">🔔</span>
+      <span id="bell-badge" style="display:none;position:absolute;top:-6px;right:-8px;background:#e94560;color:white;font-size:10px;font-weight:700;min-width:16px;height:16px;border-radius:8px;text-align:center;line-height:16px;padding:0 4px;">0</span>
+    </div>
+    {% endif %}
+    <span>👤 {{ user_name }}</span>
+    <span><span class="dot"></span>Live</span>
+    <a href="/logout">Logout</a>
+  </div>
+</div>
+
+{% if user_role == 'admin' %}
+<div id="bell-panel" style="display:none;position:fixed;top:56px;right:28px;width:360px;max-height:460px;background:white;border-radius:10px;box-shadow:0 8px 30px rgba(0,0,0,0.2);z-index:1500;overflow:hidden;">
+  <div style="padding:14px 18px;border-bottom:1px solid #f0f0f0;display:flex;justify-content:space-between;align-items:center;">
+    <strong style="font-size:14px;color:#0f3460;">Notifications</strong>
+    <span onclick="markAllRead()" style="font-size:12px;color:#888;cursor:pointer;">Mark all read</span>
+  </div>
+  <div id="bell-list" style="max-height:400px;overflow-y:auto;"></div>
+</div>
+{% endif %}
+
+<div class="container">
+  <div class="stats">
+    <div class="stat-card total" onclick="filterCard('all',this)"><div class="label">Total</div><div class="value" id="s-total">0</div></div>
+    <div class="stat-card open" onclick="filterCard('Open',this)"><div class="label">Open</div><div class="value" id="s-open">0</div></div>
+    <div class="stat-card progress" onclick="filterCard('In Progress',this)"><div class="label">In Progress</div><div class="value" id="s-progress">0</div></div>
+    <div class="stat-card pending" onclick="filterCard('Pending Resolution',this)"><div class="label">Pending</div><div class="value" id="s-pending">0</div></div>
+    <div class="stat-card resolved" onclick="filterCard('Closed',this)"><div class="label">Closed</div><div class="value" id="s-resolved">0</div></div>
+    <div class="stat-card overdue" onclick="filterCard('all',this)"><div class="label">⚠️ Overdue</div><div class="value" id="s-overdue">0</div></div>
+  </div>
+
+  {% if user_role == 'admin' %}
+  <div class="tabs">
+    <div class="tab active" onclick="showTab('tickets',this)">Tickets</div>
+    <div class="tab" onclick="showTab('users',this)">Manage Users</div>
+  </div>
+  {% endif %}
+
+  <div id="tab-tickets">
+    <div class="filters">
+      <input class="search-box" type="text" id="search" placeholder="🔍 Search subject, customer, ticket #..." oninput="debounceSearch()">
+      <div><label>Status: </label>
+        <select id="filter-status" onchange="loadTickets()">
+          <option value="all">All</option><option>Open</option><option>In Progress</option>
+          <option>Pending Resolution</option><option>Closed</option>
+        </select>
+      </div>
+      <div><label>Severity: </label>
+        <select id="filter-severity" onchange="loadTickets()">
+          <option value="all">All</option><option value="high">High</option>
+          <option value="medium">Medium</option><option value="low">Low</option>
+        </select>
+      </div>
+      {% if user_role == 'admin' %}<button class="btn btn-primary" onclick="showModal()">+ Manual Ticket</button>{% endif %}
+    </div>
+
+    <div class="tickets-table">
+      <table>
+        <thead><tr><th>Ticket #</th><th>Subject</th><th>From</th><th>Severity</th><th>Status</th><th>SLA</th><th>Assigned</th><th>Created</th></tr></thead>
+        <tbody id="tbody"><tr><td colspan="8" class="empty">Loading...</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+
+  {% if user_role == 'admin' %}
+  <div id="tab-users" style="display:none;">
+    <div class="users-table">
+      <table>
+        <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Joined</th><th>Actions</th></tr></thead>
+        <tbody id="users-body"><tr><td colspan="5" class="empty">Loading...</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+  {% endif %}
+</div>
+
+<div class="modal" id="modal">
+  <div class="modal-box">
+    <h3>Create Manual Ticket</h3>
+    <div class="form-group"><label>Customer Name</label><input id="m-name"></div>
+    <div class="form-group"><label>Customer Email</label><input id="m-email"></div>
+    <div class="form-group"><label>Subject</label><input id="m-subject"></div>
+    <div class="form-group"><label>Description</label><textarea id="m-body"></textarea></div>
+    <div class="form-group"><label>Severity</label><select id="m-severity"><option value="high">High</option><option value="medium" selected>Medium</option><option value="low">Low</option></select></div>
+    <div class="modal-actions"><button class="btn btn-cancel" onclick="hideModal()">Cancel</button><button class="btn btn-primary" onclick="createManual()">Create</button></div>
+  </div>
+</div>
+
+<script>
+const role = "{{ user_role }}";
+let searchTimer;
+
+function showTab(t, el){ document.getElementById('tab-tickets').style.display=t==='tickets'?'block':'none'; document.getElementById('tab-users').style.display=t==='users'?'block':'none'; document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active')); el.classList.add('active'); if(t==='users')loadUsers(); }
+function filterCard(status, el){ document.getElementById('filter-status').value=status; document.querySelectorAll('.stat-card').forEach(c=>c.classList.remove('active')); el.classList.add('active'); loadTickets(); }
+function debounceSearch(){ clearTimeout(searchTimer); searchTimer=setTimeout(loadTickets,400); }
+function bStatus(s){ return `<span class="badge badge-${s.replace(/ /g,'-')}">${s}</span>`; }
+function bSev(s){ return `<span class="badge badge-${s}">${s.toUpperCase()}</span>`; }
+function bSla(t){ if(!t.sla_status)return''; const m={ok:'sla-ok',urgent:'sla-urgent',overdue:'sla-overdue',met:'sla-met'}; return `<span class="sla ${m[t.sla_status]||''}">${t.label||''}</span>`; }
+function ago(d){ const s=Math.floor((new Date()-new Date(d))/1000); if(s<60)return s+'s ago'; if(s<3600)return Math.floor(s/60)+'m ago'; if(s<86400)return Math.floor(s/3600)+'h ago'; return Math.floor(s/86400)+'d ago'; }
+
+async function loadStats(){ const s=await(await fetch('/api/stats')).json(); s_total.textContent=s.total; s_open.textContent=s.open; s_progress.textContent=s.in_progress; s_pending.textContent=s.pending; s_resolved.textContent=s.closed; s_overdue.textContent=s.overdue; }
+const s_total=document.getElementById('s-total'),s_open=document.getElementById('s-open'),s_progress=document.getElementById('s-progress'),s_pending=document.getElementById('s-pending'),s_resolved=document.getElementById('s-resolved'),s_overdue=document.getElementById('s-overdue');
+
+async function loadTickets(){
+  const st=document.getElementById('filter-status').value, sv=document.getElementById('filter-severity').value, q=document.getElementById('search').value;
+  const rows=await(await fetch(`/api/tickets?status=${encodeURIComponent(st)}&severity=${sv}&search=${encodeURIComponent(q)}`)).json();
+  const tb=document.getElementById('tbody');
+  if(!rows.length){ tb.innerHTML='<tr><td colspan="8" class="empty">No tickets found</td></tr>'; return; }
+  tb.innerHTML=rows.map(t=>`<tr onclick="location='/ticket/${t.id}'">
+    <td><strong>${t.ticket_number}</strong></td><td>${t.subject}</td><td>${t.sender_name||t.sender_email}</td>
+    <td>${bSev(t.severity)}</td><td>${bStatus(t.status)}</td><td>${bSla(t)}</td>
+    <td>${t.assigned_name||'Unassigned'}</td><td>${ago(t.created_at)}</td></tr>`).join('');
+}
+
+async function loadUsers(){
+  const u=await(await fetch('/api/users')).json();
+  document.getElementById('users-body').innerHTML=u.map(x=>`<tr>
+    <td>${x.name}</td><td>${x.email}</td>
+    <td><span class="badge ${x.role==='admin'?'badge-high':'badge-low'}">${x.role.toUpperCase()}</span></td>
+    <td>${x.created_at||'-'}</td>
+    <td>${x.role==='sales'?`<button class="btn btn-primary" style="padding:4px 12px;font-size:12px;" onclick="promote(${x.id})">Make Admin</button>`:''}
+    ${x.role==='admin'?`<button class="btn btn-danger" style="padding:4px 12px;font-size:12px;" onclick="demote(${x.id})">Remove Admin</button>`:''}
+    <button class="btn btn-danger" style="padding:4px 12px;font-size:12px;margin-left:6px;background:#7f0000;" onclick="delUser(${x.id})">Delete</button></td></tr>`).join('');
+}
+async function promote(id){ if(confirm('Make Admin?')){ await fetch(`/api/users/${id}/promote`,{method:'POST'}); loadUsers(); } }
+async function demote(id){ if(confirm('Remove Admin?')){ const r=await(await fetch(`/api/users/${id}/demote`,{method:'POST'})).json(); if(r.error)alert(r.error); loadUsers(); } }
+async function delUser(id){ if(confirm('⚠️ Delete user? Their tickets become Unassigned.')){ const r=await(await fetch(`/api/users/${id}/delete`,{method:'POST'})).json(); if(r.error)alert(r.error); loadUsers(); } }
+
+function showModal(){ document.getElementById('modal').classList.add('show'); }
+function hideModal(){ document.getElementById('modal').classList.remove('show'); }
+async function createManual(){
+  await fetch('/api/ticket/create_manual',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
+    sender_name:document.getElementById('m-name').value, sender_email:document.getElementById('m-email').value,
+    subject:document.getElementById('m-subject').value, body:document.getElementById('m-body').value,
+    severity:document.getElementById('m-severity').value })});
+  hideModal(); loadTickets(); loadStats();
+}
+
+// Real-time: refresh every 15 seconds
+// Notification bell (admin only)
+const isAdmin = "{{ user_role }}" === "admin";
+let bellOpen = false;
+
+async function loadBell(){
+  if(!isAdmin) return;
+  try {
+    const d = await (await fetch('/api/notifications')).json();
+    const badge = document.getElementById('bell-badge');
+    if(d.count > 0){ badge.textContent = d.count > 99 ? '99+' : d.count; badge.style.display='block'; }
+    else { badge.style.display='none'; }
+    const list = document.getElementById('bell-list');
+    if(!d.items.length){ list.innerHTML='<div style="padding:30px;text-align:center;color:#aaa;font-size:14px;">No notifications</div>'; return; }
+    list.innerHTML = d.items.map(n=>`
+      <div onclick="location='/ticket/${n.ticket_id}'" style="padding:12px 18px;border-bottom:1px solid #f5f5f5;cursor:pointer;background:${n.is_read?'white':'#f0f7ff'};">
+        <div style="font-size:13px;color:#333;line-height:1.4;">${n.message}</div>
+        <div style="font-size:11px;color:#aaa;margin-top:4px;">${n.created_at}</div>
+      </div>`).join('');
+  } catch(e){}
+}
+
+function toggleBell(){
+  bellOpen = !bellOpen;
+  document.getElementById('bell-panel').style.display = bellOpen ? 'block' : 'none';
+  if(bellOpen) loadBell();
+}
+
+async function markAllRead(){
+  await fetch('/api/notifications/read', {method:'POST'});
+  loadBell();
+}
+
+// Close bell panel when clicking outside
+document.addEventListener('click', function(e){
+  const panel = document.getElementById('bell-panel');
+  if(!panel) return;
+  const bell = e.target.closest('[onclick="toggleBell()"]');
+  if(bellOpen && !panel.contains(e.target) && !bell){ bellOpen=false; panel.style.display='none'; }
+});
+
+setInterval(()=>{ loadTickets(); loadStats(); loadBell(); }, 15000);
+loadStats(); loadTickets(); loadBell();
+</script>
+</body>
+</html>

@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Settings</title>
+<style>
+:root { --brand:#0f3460; --brand-dark:#0a2647; }
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family:'Segoe UI',sans-serif; background:#f0f2f5; color:#333; }
+.topbar { background:var(--brand-dark); color:white; padding:12px 28px; display:flex; align-items:center; gap:16px; justify-content:space-between; }
+.topbar a { color:#cfd8e3; text-decoration:none; font-size:14px; padding:6px 12px; border-radius:6px; }
+.topbar a:hover, .topbar a.active { background:var(--brand); color:white; }
+.nav { display:flex; gap:6px; }
+.container { max-width:700px; margin:0 auto; padding:24px; }
+.card { background:white; border-radius:10px; padding:26px; box-shadow:0 2px 8px rgba(0,0,0,0.06); }
+.card h2 { font-size:15px; color:var(--brand); margin-bottom:8px; }
+.card p.desc { font-size:13px; color:#888; margin-bottom:20px; }
+.sla-row { display:grid; grid-template-columns:1fr 120px; gap:14px; align-items:center; margin-bottom:16px; padding:14px; background:#f8f9fa; border-radius:8px; }
+.sla-row .sev { font-weight:600; }
+.sla-row .sev .badge { display:inline-block; padding:3px 10px; border-radius:20px; font-size:11px; margin-left:8px; }
+.badge-high{background:#fdecea;color:#c0392b}.badge-medium{background:#fef9e7;color:#d68910}.badge-low{background:#eafaf1;color:#1e8449}
+.sla-row input { padding:9px 12px; border:1px solid #ddd; border-radius:6px; font-size:14px; text-align:center; }
+.btn { padding:11px 24px; background:var(--brand); color:white; border:none; border-radius:6px; cursor:pointer; font-weight:600; font-size:14px; margin-top:10px; }
+.msg { display:none; padding:10px; border-radius:6px; font-size:13px; margin-top:14px; background:#eafaf1; color:#1e8449; }
+.hint { font-size:12px; color:#aaa; margin-top:4px; }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <div style="font-weight:700;font-size:17px;">⚙️ Settings</div>
+  <div class="nav">
+    <a href="/dashboard">Dashboard</a>
+    <a href="/analytics">Analytics</a>
+    <a href="/settings" class="active">Settings</a>
+    <a href="/audit">Audit</a><a href="/skipped">Skipped</a>
+    <a href="/profile">Profile</a>
+  </div>
+  <div style="font-size:13px;color:#cfd8e3;"><a href="/logout">Logout</a></div>
+</div>
+
+<div class="container">
+  <div class="card">
+    <h2>SLA / Deadline Configuration</h2>
+    <p class="desc">Set how many hours a ticket can stay unresolved before it's flagged as overdue, based on severity.</p>
+
+    <div class="sla-row">
+      <div class="sev">High Severity <span class="badge badge-high">HIGH</span></div>
+      <input type="number" id="sla-high" min="1" value="4">
+    </div>
+    <div class="sla-row">
+      <div class="sev">Medium Severity <span class="badge badge-medium">MEDIUM</span></div>
+      <input type="number" id="sla-medium" min="1" value="24">
+    </div>
+    <div class="sla-row">
+      <div class="sev">Low Severity <span class="badge badge-low">LOW</span></div>
+      <input type="number" id="sla-low" min="1" value="72">
+    </div>
+    <div class="hint">Values are in hours. Example: High = 4 means high-severity tickets are overdue after 4 hours.</div>
+
+    <button class="btn" onclick="saveSla()">Save SLA Settings</button>
+    <div class="msg" id="msg">✅ SLA settings saved!</div>
+  </div>
+
+  <div class="card" style="margin-top:24px;">
+    <h2>Auto-Assign — Mailbox to Sales Person</h2>
+    <p class="desc">When a complaint arrives at a mailbox, it's auto-assigned to the mapped person. Admin can still reassign afterwards.</p>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr auto;gap:10px;align-items:end;margin-bottom:18px;">
+      <div>
+        <label style="font-size:12px;color:#666;display:block;margin-bottom:5px;">Mailbox (received address)</label>
+        <input type="text" id="map-mailbox" placeholder="e.g. sales1@yourcompany.com" style="width:100%;padding:9px 12px;border:1px solid #ddd;border-radius:6px;font-size:14px;">
+      </div>
+      <div>
+        <label style="font-size:12px;color:#666;display:block;margin-bottom:5px;">Assign to</label>
+        <select id="map-user" style="width:100%;padding:9px 12px;border:1px solid #ddd;border-radius:6px;font-size:14px;"><option value="">Select person...</option></select>
+      </div>
+      <button class="btn" style="margin:0;" onclick="addMap()">Add</button>
+    </div>
+
+    <table style="width:100%;border-collapse:collapse;">
+      <thead><tr>
+        <th style="text-align:left;padding:10px;font-size:11px;color:#666;text-transform:uppercase;border-bottom:1px solid #eee;">Mailbox</th>
+        <th style="text-align:left;padding:10px;font-size:11px;color:#666;text-transform:uppercase;border-bottom:1px solid #eee;">Assigned To</th>
+        <th style="border-bottom:1px solid #eee;"></th>
+      </tr></thead>
+      <tbody id="map-body"><tr><td colspan="3" style="padding:20px;text-align:center;color:#aaa;">Loading...</td></tr></tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+async function loadSla(){
+  const s=await(await fetch('/api/settings/sla')).json();
+  document.getElementById('sla-high').value=s.high;
+  document.getElementById('sla-medium').value=s.medium;
+  document.getElementById('sla-low').value=s.low;
+}
+async function saveSla(){
+  const d={ high:document.getElementById('sla-high').value, medium:document.getElementById('sla-medium').value, low:document.getElementById('sla-low').value };
+  await fetch('/api/settings/sla',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)});
+  const m=document.getElementById('msg'); m.style.display='block'; setTimeout(()=>m.style.display='none',3000);
+}
+
+async function loadUsersDropdown(){
+  const u=await(await fetch('/api/users')).json();
+  const sel=document.getElementById('map-user');
+  u.forEach(x=>{ const o=document.createElement('option'); o.value=x.id; o.textContent=`${x.name} (${x.email})`; sel.appendChild(o); });
+}
+async function loadMap(){
+  const rows=await(await fetch('/api/mailbox_map')).json();
+  const tb=document.getElementById('map-body');
+  if(!rows.length){ tb.innerHTML='<tr><td colspan="3" style="padding:20px;text-align:center;color:#aaa;">No mappings yet. Add one above.</td></tr>'; return; }
+  tb.innerHTML=rows.map(r=>`<tr>
+    <td style="padding:10px;border-bottom:1px solid #f5f5f5;font-size:14px;">${r.mailbox}</td>
+    <td style="padding:10px;border-bottom:1px solid #f5f5f5;font-size:14px;">${r.user_name||'(deleted user)'}</td>
+    <td style="padding:10px;border-bottom:1px solid #f5f5f5;text-align:right;"><button onclick="delMap(${r.id})" style="background:none;border:none;color:#c0392b;cursor:pointer;font-size:13px;">Remove</button></td>
+  </tr>`).join('');
+}
+async function addMap(){
+  const mailbox=document.getElementById('map-mailbox').value.trim();
+  const user_id=document.getElementById('map-user').value;
+  if(!mailbox||!user_id){ alert('Enter a mailbox and select a person'); return; }
+  const r=await(await fetch('/api/mailbox_map',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mailbox,user_id})})).json();
+  if(r.error){ alert(r.error); return; }
+  document.getElementById('map-mailbox').value=''; document.getElementById('map-user').value='';
+  loadMap();
+}
+async function delMap(id){
+  if(!confirm('Remove this mapping?'))return;
+  await fetch(`/api/mailbox_map/${id}/delete`,{method:'POST'});
+  loadMap();
+}
+
+loadSla(); loadUsersDropdown(); loadMap();
+</script>
+</body>
+</html>

@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Skipped Emails</title>
+<style>
+:root { --brand:#0f3460; --brand-dark:#0a2647; }
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family:'Segoe UI',sans-serif; background:#f0f2f5; color:#333; }
+.topbar { background:var(--brand-dark); color:white; padding:12px 28px; display:flex; align-items:center; gap:16px; justify-content:space-between; }
+.topbar a { color:#cfd8e3; text-decoration:none; font-size:14px; padding:6px 12px; border-radius:6px; }
+.topbar a:hover, .topbar a.active { background:var(--brand); color:white; }
+.nav { display:flex; gap:6px; }
+.container { max-width:1100px; margin:0 auto; padding:24px; }
+.info-banner { background:#fff8e1; border-left:4px solid #f39c12; padding:14px 18px; border-radius:8px; margin-bottom:20px; font-size:14px; color:#7a5c00; }
+.card { background:white; border-radius:10px; box-shadow:0 2px 8px rgba(0,0,0,0.06); overflow:hidden; }
+.card-head { padding:18px 22px; border-bottom:1px solid #f0f0f0; }
+.card-head h2 { font-size:16px; color:var(--brand); }
+table { width:100%; border-collapse:collapse; }
+th { background:#f8f9fa; padding:11px 18px; text-align:left; font-size:11px; color:#666; text-transform:uppercase; letter-spacing:0.04em; border-bottom:1px solid #eee; }
+td { padding:11px 18px; border-bottom:1px solid #f5f5f5; font-size:13px; }
+tr:hover { background:#fafafa; }
+.reason { display:inline-block; padding:3px 10px; border-radius:20px; font-size:11px; font-weight:600; background:#fef9e7; color:#d68910; }
+.time { color:#aaa; white-space:nowrap; }
+.empty { text-align:center; padding:50px; color:#aaa; }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <div style="font-weight:700;font-size:17px;">⏭️ Skipped Emails</div>
+  <div class="nav">
+    <a href="/dashboard">Dashboard</a>
+    <a href="/analytics">Analytics</a>
+    <a href="/settings">Settings</a>
+    <a href="/audit">Audit</a>
+    <a href="/skipped" class="active">Skipped</a>
+    <a href="/profile">Profile</a>
+  </div>
+  <div style="font-size:13px;color:#cfd8e3;">👤 {{ user_name }} | <a href="/logout">Logout</a></div>
+</div>
+
+<div class="container">
+  <div class="info-banner">
+    ℹ️ These are automated/system emails (no-reply, newsletters, bounces, out-of-office) that were skipped and never sent to AI. Review here to confirm nothing important was missed. Real customer complaints are never skipped — only proven automated senders.
+  </div>
+  <div class="card">
+    <div class="card-head"><h2>Recently Skipped Automated Emails</h2></div>
+    <table>
+      <thead><tr><th>Time</th><th>Sender</th><th>Subject</th><th>Reason</th></tr></thead>
+      <tbody id="tbody"><tr><td colspan="4" class="empty">Loading...</td></tr></tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+async function load(){
+  const rows=await(await fetch('/api/skipped?limit=300')).json();
+  const tb=document.getElementById('tbody');
+  if(!rows.length){ tb.innerHTML='<tr><td colspan="4" class="empty">No emails skipped yet</td></tr>'; return; }
+  tb.innerHTML=rows.map(r=>`<tr>
+    <td class="time">${r.created_at}</td>
+    <td>${r.sender||'-'}</td>
+    <td>${r.subject||'(no subject)'}</td>
+    <td><span class="reason">${r.reason||'-'}</span></td>
+  </tr>`).join('');
+}
+setInterval(load, 20000);
+load();
+</script>
+</body>
+</html>

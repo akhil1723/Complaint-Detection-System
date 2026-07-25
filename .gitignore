@@ -1,0 +1,25 @@
+# Secrets - NEVER commit these
+.env
+
+# Database and backups
+tickets.db
+backups/
+
+# Uploaded attachments (user data)
+attachments/*
+!attachments/.gitkeep
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+venv/
+.venv/
+env/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp

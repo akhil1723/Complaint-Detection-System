@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ticket Details</title>
+<style>
+:root { --brand:#0f3460; --brand-dark:#0a2647; --accent:#e94560; }
+* { margin:0; padding:0; box-sizing:border-box; }
+html { overflow-x:hidden; }
+body { font-family:'Segoe UI',sans-serif; background:#f0f2f5; color:#333; overflow-x:hidden; max-width:100%; }
+* { box-sizing:border-box; }
+.topbar { background:var(--brand-dark); color:white; padding:12px 28px; display:flex; align-items:center; gap:16px; justify-content:space-between; }
+.topbar-left { display:flex; align-items:center; gap:14px; }
+.topbar a { color:#cfd8e3; text-decoration:none; font-size:14px; }
+.topbar a:hover { color:white; }
+.container { width:100%; max-width:1150px; margin:0 auto; padding:24px; display:grid; grid-template-columns:minmax(0,1fr) 320px; gap:20px; }
+@media (max-width: 1100px) {
+  .container { grid-template-columns:minmax(0,1fr) 300px; }
+}
+@media (max-width: 900px) {
+  .container { grid-template-columns:1fr; padding:14px; }
+  .topbar { padding:12px 16px; flex-wrap:wrap; gap:8px; }
+  .card { padding:16px; }
+  .email-body { max-height:280px; }
+  .tsub { font-size:18px; }
+}
+.card { background:white; border-radius:10px; padding:22px; box-shadow:0 2px 8px rgba(0,0,0,0.06); margin-bottom:18px; max-width:100%; min-width:0; overflow-wrap:break-word; }
+.container > div { min-width:0; }
+.card h2 { font-size:13px; font-weight:600; color:var(--brand); margin-bottom:14px; padding-bottom:10px; border-bottom:1px solid #f0f0f0; text-transform:uppercase; letter-spacing:0.05em; }
+.tnum { font-size:12px; color:#888; margin-bottom:6px; }
+.tsub { font-size:20px; font-weight:700; margin-bottom:12px; color:var(--brand-dark); }
+.meta { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:16px; }
+.badge { display:inline-block; padding:4px 12px; border-radius:20px; font-size:11px; font-weight:600; }
+.badge-high{background:#fdecea;color:#c0392b}.badge-medium{background:#fef9e7;color:#d68910}.badge-low{background:#eafaf1;color:#1e8449}
+.badge-Open{background:#fdecea;color:#c0392b}.badge-In-Progress{background:#fef9e7;color:#d68910}.badge-Pending-Resolution{background:#f3e5f5;color:#7b1fa2}.badge-Resolved{background:#eafaf1;color:#1e8449}.badge-Closed{background:#f0f0f0;color:#666}
+.sla-banner { padding:12px 16px; border-radius:8px; margin-bottom:16px; font-size:14px; font-weight:600; }
+.sla-ok{background:#eafaf1;color:#1e8449}.sla-urgent{background:#fef9e7;color:#d68910}.sla-overdue{background:#fdecea;color:#c0392b}.sla-met{background:#f0f0f0;color:#888}
+.ai-box { background:#fff8e1; border-left:4px solid #f39c12; padding:14px; border-radius:6px; margin-bottom:18px; }
+.ai-box .l { font-size:11px; color:#888; text-transform:uppercase; margin-bottom:6px; }
+.info-row { display:flex; justify-content:space-between; padding:9px 0; border-bottom:1px solid #f5f5f5; font-size:14px; }
+.info-row:last-child { border-bottom:none; }
+.info-label { color:#888; }
+.info-value { font-weight:500; }
+.email-body { background:#f8f9fa; border-radius:6px; padding:16px; font-size:14px; line-height:1.6; max-height:360px; overflow:auto; border:1px solid #eee; max-width:100%; word-wrap:break-word; overflow-wrap:break-word; }
+.email-body img { max-width:100%; height:auto; }
+.email-body table { max-width:100%; }
+.email-body * { max-width:100%; box-sizing:border-box; }
+.form-group { margin-bottom:14px; }
+.form-group label { display:block; font-size:11px; color:#666; margin-bottom:5px; text-transform:uppercase; letter-spacing:0.04em; }
+.form-group select, .form-group textarea, .form-group input { width:100%; padding:9px 12px; border:1px solid #ddd; border-radius:6px; font-size:14px; }
+.form-group textarea { height:90px; resize:vertical; }
+.btn { width:100%; padding:11px; border-radius:6px; border:none; cursor:pointer; font-size:14px; font-weight:600; margin-bottom:8px; }
+.btn-primary { background:var(--brand); color:white; }
+.btn-primary:hover { opacity:0.9; }
+.success-msg { display:none; background:#eafaf1; color:#1e8449; padding:10px; border-radius:6px; text-align:center; font-size:13px; margin-top:8px; }
+.notice { background:#f3e5f5; color:#7b1fa2; padding:10px 14px; border-radius:6px; font-size:13px; margin-bottom:14px; }
+.comment { padding:12px; background:#f8f9fa; border-radius:8px; margin-bottom:10px; }
+.comment .author { font-weight:600; font-size:13px; color:var(--brand); }
+.comment .time { font-size:11px; color:#aaa; margin-left:6px; }
+.comment .msg { font-size:14px; margin-top:5px; line-height:1.5; }
+.comment-input { display:flex; gap:8px; margin-top:12px; }
+.comment-input input { flex:1; padding:10px 12px; border:1px solid #ddd; border-radius:6px; font-size:14px; }
+.comment-input button { padding:10px 18px; background:var(--brand); color:white; border:none; border-radius:6px; cursor:pointer; font-weight:600; }
+.att-row { display:flex; align-items:center; justify-content:space-between; padding:9px 0; border-bottom:1px solid #f5f5f5; font-size:14px; }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <div class="topbar-left">
+    <a href="/dashboard">← Dashboard</a>
+    <span style="font-weight:600;">Ticket Detail</span>
+  </div>
+  <div style="font-size:13px;color:#cfd8e3;">👤 {{ user_name }} | <a href="/logout">Logout</a></div>
+</div>
+
+<div class="container">
+  <div>
+    <div class="card">
+      <div class="tnum" id="t-num">Loading...</div>
+      <div class="tsub" id="t-sub"></div>
+      <div class="meta" id="t-meta"></div>
+      <div id="sla-banner"></div>
+      <div class="ai-box"><div class="l">🤖 AI Analysis</div><div id="t-ai"></div></div>
+      <div class="info-row"><span class="info-label">From (Customer)</span><span class="info-value" id="t-from">-</span></div>
+      <div class="info-row"><span class="info-label">Email</span><span class="info-value" id="t-email">-</span></div>
+      <div class="info-row"><span class="info-label">To (Received by)</span><span class="info-value" id="t-to">-</span></div>
+      <div class="info-row"><span class="info-label">Received</span><span class="info-value" id="t-date">-</span></div>
+    </div>
+
+    <div class="card"><h2>Original Email</h2><div class="email-body" id="t-body">Loading...</div></div>
+
+    <div class="card">
+      <h2>📎 Attachments</h2>
+      <div id="t-att"><p style="color:#aaa;font-size:14px;">Loading...</p></div>
+      <div style="margin-top:14px;padding-top:14px;border-top:1px solid #f0f0f0;">
+        <label style="font-size:12px;color:#666;display:block;margin-bottom:6px;">Upload a file (max 20MB)</label>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <input type="file" id="file-input" style="font-size:13px;flex:1;">
+          <button class="btn btn-primary" style="width:auto;padding:8px 18px;margin:0;" onclick="uploadFile()">Upload</button>
+        </div>
+        <div id="up-msg" style="display:none;margin-top:8px;font-size:13px;"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>💬 Discussion</h2>
+      <div id="comments"></div>
+      <div class="comment-input">
+        <input id="comment-box" placeholder="Write a comment..." onkeydown="if(event.key==='Enter')postComment()">
+        <button onclick="postComment()">Send</button>
+      </div>
+    </div>
+  </div>
+
+  <div>
+    <div class="card">
+      <h2>Actions</h2>
+      <div id="approval-panel" style="display:none;background:#fff8e1;border:2px solid #f39c12;border-radius:8px;padding:14px;margin-bottom:16px;">
+        <div style="font-weight:700;color:#b9770e;font-size:14px;margin-bottom:6px;">⚠️ Approval Needed</div>
+        <div id="approval-text" style="font-size:13px;color:#7a5c00;margin-bottom:12px;"></div>
+        {% if user_role == 'admin' %}
+        <div style="display:flex;gap:8px;">
+          <button onclick="approveTicket()" style="flex:1;padding:9px;background:#27ae60;color:white;border:none;border-radius:6px;font-weight:600;cursor:pointer;">✅ Approve &amp; Close</button>
+          <button onclick="rejectTicket()" style="flex:1;padding:9px;background:#c0392b;color:white;border:none;border-radius:6px;font-weight:600;cursor:pointer;">❌ Reject</button>
+        </div>
+        {% else %}
+        <div style="font-size:12px;color:#7a5c00;">Waiting for admin approval.</div>
+        {% endif %}
+      </div>
+      <div id="approval-status" style="display:none;font-size:12px;padding:8px 12px;border-radius:6px;margin-bottom:12px;"></div>
+      <div id="sales-notice" class="notice" style="display:none;">ℹ️ You can set "In Progress" or "Pending Resolution". Admin gives final approval.</div>
+      <div class="form-group"><label>Status</label>
+        <select id="status">
+          <option>Open</option><option>In Progress</option><option>Pending Resolution</option>
+          {% if user_role == 'admin' %}<option>Closed</option>{% endif %}
+        </select>
+      </div>
+      {% if user_role == 'admin' %}
+      <div class="form-group"><label>Assign To</label><select id="assigned"><option value="">Unassigned</option></select></div>
+      {% endif %}
+      <div class="form-group"><label>Follow-up Due Date</label><input type="date" id="due-date"></div>
+      <div class="form-group"><label>Internal Notes</label><textarea id="notes"></textarea></div>
+      <button class="btn btn-primary" onclick="save()">Save Changes</button>
+      <div class="success-msg" id="ok">✅ Updated!</div>
+      {% if user_role == 'admin' %}
+      <button class="btn" style="background:#c0392b;color:white;margin-top:12px;" onclick="deleteTicket()">🗑️ Delete Ticket</button>
+      {% endif %}
+    </div>
+
+    <div class="card">
+      <h2>Info</h2>
+      <div class="info-row"><span class="info-label">Category</span><span class="info-value" id="i-cat">-</span></div>
+      <div class="info-row"><span class="info-label">Severity</span><span class="info-value" id="i-sev">-</span></div>
+      <div class="info-row"><span class="info-label">Assigned</span><span class="info-value" id="i-assigned">-</span></div>
+      <div class="info-row"><span class="info-label">Due Date</span><span class="info-value" id="i-due">-</span></div>
+      <div class="info-row"><span class="info-label">Created</span><span class="info-value" id="i-created">-</span></div>
+      <div class="info-row"><span class="info-label">Updated</span><span class="info-value" id="i-updated">-</span></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const tid={{ ticket_id }}, role="{{ user_role }}";
+
+async function loadTicket(isRefresh){
+  const r=await fetch(`/api/ticket/${tid}`);
+  if(!r.ok){ alert('Access denied or not found'); location='/dashboard'; return; }
+  const t=await r.json();
+  document.getElementById('t-num').textContent=t.ticket_number;
+  document.getElementById('t-sub').textContent=t.subject;
+  document.getElementById('t-ai').textContent=t.ai_reason;
+  document.getElementById('t-from').textContent=t.sender_name||'Unknown';
+  document.getElementById('t-email').textContent=t.sender_email;
+  document.getElementById('t-to').textContent=t.recipient_email||'-';
+  document.getElementById('t-date').textContent=t.created_at;
+  document.getElementById('t-body').innerHTML=t.body||'No content';
+
+  // IMPORTANT: Only fill the editable form fields on the FIRST load, never on auto-refresh.
+  // Otherwise auto-refresh would overwrite what the user is currently editing.
+  if(!isRefresh){
+    document.getElementById('notes').value=t.notes||'';
+    document.getElementById('status').value=t.status;
+    document.getElementById('due-date').value=t.due_date||'';
+    if(role==='admin'&&document.getElementById('assigned')) document.getElementById('assigned').value=t.assigned_to_id||'';
+  }
+
+  const sev={high:'badge-high',medium:'badge-medium',low:'badge-low'}, stt={'Open':'badge-Open','In Progress':'badge-In-Progress','Pending Resolution':'badge-Pending-Resolution','Resolved':'badge-Resolved','Closed':'badge-Closed'};
+  document.getElementById('t-meta').innerHTML=`<span class="badge ${sev[t.severity]}">${t.severity.toUpperCase()}</span><span class="badge ${stt[t.status]}">${t.status}</span>`;
+  // SLA banner
+  const slaMap={ok:'sla-ok',urgent:'sla-urgent',overdue:'sla-overdue',met:'sla-met'};
+  const icon={ok:'✅',urgent:'⏰',overdue:'🚨',met:'✔️'};
+  document.getElementById('sla-banner').innerHTML=t.sla_status?`<div class="sla-banner ${slaMap[t.sla_status]}">${icon[t.sla_status]||''} SLA: ${t.label}</div>`:'';
+  document.getElementById('i-cat').textContent=t.category;
+  document.getElementById('i-sev').textContent=t.severity.toUpperCase();
+  document.getElementById('i-assigned').textContent=t.assigned_name||'Unassigned';
+  document.getElementById('i-due').textContent=t.due_date||'Not set';
+  document.getElementById('i-created').textContent=t.created_at;
+  document.getElementById('i-updated').textContent=t.updated_at;
+  if(role!=='admin') document.getElementById('sales-notice').style.display='block';
+
+  // Approval workflow panel
+  const ap=document.getElementById('approval-panel'), aps=document.getElementById('approval-status');
+  ap.style.display='none'; aps.style.display='none';
+  if(t.approval_state==='pending'){
+    document.getElementById('approval-text').textContent=`${t.assigned_name||'A sales person'} marked this as Pending Resolution. Review and decide.`;
+    ap.style.display='block';
+  } else if(t.approval_state==='approved'){
+    aps.textContent='✅ Resolution approved — ticket closed';
+    aps.style.background='#eafaf1'; aps.style.color='#1e8449'; aps.style.display='block';
+  } else if(t.approval_state==='rejected'){
+    aps.textContent='❌ Resolution was rejected — see discussion for the reason';
+    aps.style.background='#fdecea'; aps.style.color='#c0392b'; aps.style.display='block';
+  }
+
+  // Attachments
+  const ae=document.getElementById('t-att');
+  ae.innerHTML=(t.attachments&&t.attachments.length)?t.attachments.map(a=>{
+    const ext=(a.filename.split('.').pop()||'').toLowerCase();
+    const isImg=['jpg','jpeg','png','gif','webp','bmp','svg'].includes(ext);
+    const icon=ext==='pdf'?'📕':(['doc','docx'].includes(ext)?'📘':(['xls','xlsx','csv'].includes(ext)?'📗':'📄'));
+    const thumb=isImg?`<img src="/api/attachment/${a.id}/view" style="width:46px;height:46px;object-fit:cover;border-radius:6px;margin-right:10px;border:1px solid #eee;">`:`<span style="font-size:24px;margin-right:10px;">${icon}</span>`;
+    const safeName=a.filename.replace(/'/g,"");
+    return `<div class="att-row">
+      <div style="display:flex;align-items:center;">
+        ${thumb}
+        <div>
+          <a href="#" onclick="previewAtt(${a.id},'${safeName}','${ext}');return false;" style="color:var(--brand);font-weight:500;text-decoration:none;">${a.filename}</a>
+          <div style="font-size:11px;color:#aaa;margin-top:2px;">${a.source==='email'?'📧 From customer':'⬆️ '+a.uploaded_by} • ${a.created_at} &nbsp;·&nbsp;<a href="/api/attachment/${a.id}/download" style="color:#888;">download</a></div>
+        </div>
+      </div>
+      ${role==='admin'?`<button onclick="delAtt(${a.id})" style="background:none;border:none;color:#c0392b;cursor:pointer;font-size:12px;">Delete</button>`:''}
+    </div>`;
+  }).join(''):'<p style="color:#aaa;font-size:14px;">No attachments</p>';
+
+  // Comments
+  const ce=document.getElementById('comments');
+  ce.innerHTML=(t.comments&&t.comments.length)?t.comments.map(c=>`<div class="comment"><span class="author">${c.author}</span><span class="time">${c.created_at}</span><div class="msg">${c.message}</div></div>`).join(''):'<p style="color:#aaa;font-size:14px;">No comments yet</p>';
+}
+
+async function loadUsers(){
+  if(role!=='admin')return;
+  const u=await(await fetch('/api/users')).json();
+  const sel=document.getElementById('assigned');
+  if(!sel)return;
+  u.forEach(x=>{ const o=document.createElement('option'); o.value=x.id; o.textContent=x.name; sel.appendChild(o); });
+  const t=await(await fetch(`/api/ticket/${tid}`)).json();
+  sel.value=t.assigned_to_id||'';
+}
+
+async function save(){
+  const d={ status:document.getElementById('status').value, notes:document.getElementById('notes').value, due_date:document.getElementById('due-date').value };
+  if(role==='admin'&&document.getElementById('assigned')) d.assigned_to_id=document.getElementById('assigned').value;
+  const r=await(await fetch(`/api/ticket/${tid}/update`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)})).json();
+  if(r.error){ alert(r.error); return; }
+  const ok=document.getElementById('ok'); ok.style.display='block'; setTimeout(()=>ok.style.display='none',3000);
+  loadTicket(false);  // full reload after an explicit save (form now matches saved values)
+}
+
+async function approveTicket(){
+  const note=prompt('Approve this resolution and close the ticket?\n\nOptional note (press OK to confirm):','');
+  if(note===null) return;
+  const r=await(await fetch(`/api/ticket/${tid}/approve`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({note})})).json();
+  if(r.error){ alert(r.error); return; }
+  alert('✅ Approved. Ticket is now Closed.');
+  loadTicket(false);
+}
+
+async function rejectTicket(){
+  const reason=prompt('Why are you rejecting this resolution?\n(The salesperson will be notified with this reason)');
+  if(reason===null) return;
+  if(!reason.trim()){ alert('A reason is required to reject.'); return; }
+  const r=await(await fetch(`/api/ticket/${tid}/reject`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({reason})})).json();
+  if(r.error){ alert(r.error); return; }
+  alert('❌ Rejected. Ticket moved back to In Progress and the salesperson was notified.');
+  loadTicket(false);
+}
+
+async function postComment(){
+  const box=document.getElementById('comment-box'); const msg=box.value.trim();
+  if(!msg)return;
+  await fetch(`/api/ticket/${tid}/comment`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:msg})});
+  box.value=''; loadTicket(true);  // refresh display only - don't disturb form fields user may be editing
+}
+
+async function deleteTicket(){
+  if(!confirm('⚠️ Are you sure you want to delete this ticket?\n\nThis will permanently remove the ticket, all its comments, and attachments.')) return;
+  const typed = prompt('This action CANNOT be undone.\n\nType DELETE to confirm:');
+  if(typed !== 'DELETE'){ alert('Deletion cancelled. You did not type DELETE.'); return; }
+  const r=await(await fetch(`/api/ticket/${tid}/delete`,{method:'POST'})).json();
+  if(r.error){ alert(r.error); return; }
+  alert('✅ Ticket deleted successfully.');
+  location='/dashboard';
+}
+
+async function uploadFile(){
+  const inp=document.getElementById('file-input');
+  if(!inp.files.length){ upMsg('Select a file first',false); return; }
+  const fd=new FormData(); fd.append('file',inp.files[0]); upMsg('Uploading...',true);
+  const r=await(await fetch(`/api/ticket/${tid}/upload`,{method:'POST',body:fd})).json();
+  if(r.success){ upMsg('✅ Uploaded!',true); inp.value=''; loadTicket(true); } else upMsg('❌ '+(r.error||'Failed'),false);
+}
+function upMsg(m,ok){ const e=document.getElementById('up-msg'); e.textContent=m; e.style.color=ok?'#1e8449':'#c0392b'; e.style.display='block'; if(ok)setTimeout(()=>e.style.display='none',3000); }
+async function delAtt(id){ if(confirm('Delete attachment?')){ await fetch(`/api/attachment/${id}/delete`,{method:'POST'}); loadTicket(true); } }
+
+// Auto-refresh display only (never overwrites the form fields you're editing)
+setInterval(()=>loadTicket(true), 15000);
+loadTicket(false); loadUsers();
+</script>
+<div id="previewModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.85);z-index:2000;padding:30px;">
+  <div style="max-width:1000px;height:100%;margin:0 auto;display:flex;flex-direction:column;">
+    <div style="display:flex;justify-content:space-between;align-items:center;color:white;margin-bottom:12px;">
+      <span id="preview-title" style="font-size:16px;font-weight:600;"></span>
+      <div>
+        <a id="preview-dl" href="#" style="color:white;margin-right:18px;text-decoration:none;font-size:14px;">⬇️ Download</a>
+        <span onclick="closePreview()" style="cursor:pointer;font-size:28px;line-height:1;">&times;</span>
+      </div>
+    </div>
+    <div id="preview-content" style="flex:1;background:white;border-radius:8px;overflow:hidden;"></div>
+  </div>
+</div>
+
+<script>
+function previewAtt(id, filename, ext){
+  const viewUrl=window.location.origin+`/api/attachment/${id}/view`;
+  const dlUrl=`/api/attachment/${id}/download`;
+  document.getElementById('preview-title').textContent=filename;
+  document.getElementById('preview-dl').href=dlUrl;
+  const box=document.getElementById('preview-content');
+  const img=['jpg','jpeg','png','gif','webp','bmp','svg'];
+  const native=['pdf','txt','csv','json','mp4','mp3','html','xml'];
+  const office=['doc','docx','xls','xlsx','ppt','pptx'];
+
+  if(img.includes(ext)){
+    box.innerHTML=`<div style="height:100%;display:flex;align-items:center;justify-content:center;background:#222;"><img src="${viewUrl}" style="max-width:100%;max-height:100%;object-fit:contain;"></div>`;
+  } else if(native.includes(ext)){
+    box.innerHTML=`<iframe src="${viewUrl}" style="width:100%;height:100%;border:none;"></iframe>`;
+  } else if(office.includes(ext)){
+    const office_url=`https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(viewUrl)}`;
+    box.innerHTML=`<iframe src="${office_url}" style="width:100%;height:100%;border:none;"></iframe>
+      <div style="position:absolute;bottom:10px;left:0;right:0;text-align:center;font-size:12px;color:#888;">Office preview needs the app deployed on a public server. On localhost, use Download.</div>`;
+  } else {
+    box.innerHTML=`<div style="height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#666;">
+      <div style="font-size:48px;">📄</div>
+      <p style="margin-top:12px;">Preview not available for .${ext} files.</p>
+      <a href="${dlUrl}" style="margin-top:10px;color:#0f3460;font-weight:600;">⬇️ Download to view</a></div>`;
+  }
+  document.getElementById('previewModal').style.display='block';
+}
+function closePreview(){ document.getElementById('previewModal').style.display='none'; document.getElementById('preview-content').innerHTML=''; }
+document.addEventListener('keydown',e=>{ if(e.key==='Escape')closePreview(); });
+</script>
+
+</body>
+</html>

@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Audit Log</title>
+<style>
+:root { --brand:#0f3460; --brand-dark:#0a2647; }
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family:'Segoe UI',sans-serif; background:#f0f2f5; color:#333; }
+.topbar { background:var(--brand-dark); color:white; padding:12px 28px; display:flex; align-items:center; gap:16px; justify-content:space-between; }
+.topbar a { color:#cfd8e3; text-decoration:none; font-size:14px; padding:6px 12px; border-radius:6px; }
+.topbar a:hover, .topbar a.active { background:var(--brand); color:white; }
+.nav { display:flex; gap:6px; }
+.container { max-width:1200px; margin:0 auto; padding:24px; }
+.card { background:white; border-radius:10px; box-shadow:0 2px 8px rgba(0,0,0,0.06); overflow:hidden; }
+.card-head { padding:18px 22px; border-bottom:1px solid #f0f0f0; display:flex; justify-content:space-between; align-items:center; }
+.card-head h2 { font-size:16px; color:var(--brand); }
+.card-head input { padding:8px 12px; border:1px solid #ddd; border-radius:6px; font-size:13px; width:240px; }
+table { width:100%; border-collapse:collapse; }
+th { background:#f8f9fa; padding:11px 18px; text-align:left; font-size:11px; color:#666; text-transform:uppercase; letter-spacing:0.04em; border-bottom:1px solid #eee; }
+td { padding:11px 18px; border-bottom:1px solid #f5f5f5; font-size:13px; }
+tr:hover { background:#fafafa; }
+.action-badge { display:inline-block; padding:3px 10px; border-radius:20px; font-size:11px; font-weight:600; background:#eef2f7; color:var(--brand); }
+.action-badge.delete { background:#fdecea; color:#c0392b; }
+.action-badge.login { background:#eafaf1; color:#1e8449; }
+.actor { font-weight:600; }
+.details { color:#666; }
+.time { color:#aaa; white-space:nowrap; }
+.empty { text-align:center; padding:50px; color:#aaa; }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <div style="font-weight:700;font-size:17px;">📜 Audit Log</div>
+  <div class="nav">
+    <a href="/dashboard">Dashboard</a>
+    <a href="/analytics">Analytics</a>
+    <a href="/settings">Settings</a>
+    <a href="/audit" class="active">Audit</a><a href="/skipped">Skipped</a>
+    <a href="/profile">Profile</a>
+  </div>
+  <div style="font-size:13px;color:#cfd8e3;">👤 {{ user_name }} | <a href="/logout">Logout</a></div>
+</div>
+
+<div class="container">
+  <div class="card">
+    <div class="card-head">
+      <h2>Activity Trail — who changed what and when</h2>
+      <input type="text" id="search" placeholder="🔍 Filter by user or action..." oninput="filterRows()">
+    </div>
+    <table>
+      <thead><tr><th>Time</th><th>User</th><th>Action</th><th>Target</th><th>Details</th></tr></thead>
+      <tbody id="tbody"><tr><td colspan="5" class="empty">Loading...</td></tr></tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+let allRows=[];
+
+function actionClass(a){
+  const l=a.toLowerCase();
+  if(l.includes('delete')) return 'action-badge delete';
+  if(l.includes('log')) return 'action-badge login';
+  return 'action-badge';
+}
+
+async function load(){
+  allRows=await(await fetch('/api/audit?limit=300')).json();
+  render(allRows);
+}
+
+function render(rows){
+  const tb=document.getElementById('tbody');
+  if(!rows.length){ tb.innerHTML='<tr><td colspan="5" class="empty">No activity recorded yet</td></tr>'; return; }
+  tb.innerHTML=rows.map(r=>`<tr>
+    <td class="time">${r.created_at}</td>
+    <td class="actor">${r.actor||'System'}</td>
+    <td><span class="${actionClass(r.action)}">${r.action}</span></td>
+    <td>${r.target_type?`${r.target_type} ${r.target_id||''}`:'-'}</td>
+    <td class="details">${r.details||'-'}</td>
+  </tr>`).join('');
+}
+
+function filterRows(){
+  const q=document.getElementById('search').value.toLowerCase();
+  render(allRows.filter(r=>
+    (r.actor||'').toLowerCase().includes(q) ||
+    (r.action||'').toLowerCase().includes(q) ||
+    (r.details||'').toLowerCase().includes(q) ||
+    (r.target_id||'').toLowerCase().includes(q)
+  ));
+}
+
+setInterval(load, 20000);
+load();
+</script>
+</body>
+</html>

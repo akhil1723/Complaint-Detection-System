@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Login — Ticket System</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: 'Segoe UI', sans-serif; background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%); min-height: 100vh; display: flex; align-items: center; justify-content: center; }
+.card { background: white; border-radius: 16px; padding: 40px; width: 400px; max-width: 95%; box-shadow: 0 20px 60px rgba(0,0,0,0.3); }
+.logo { text-align: center; margin-bottom: 28px; }
+.logo h1 { font-size: 22px; font-weight: 700; color: #1a1a2e; }
+.logo p { font-size: 13px; color: #888; margin-top: 4px; }
+.form-group { margin-bottom: 18px; }
+.form-group label { display: block; font-size: 13px; color: #555; margin-bottom: 6px; font-weight: 500; }
+.form-group input { width: 100%; padding: 11px 14px; border: 1.5px solid #e0e0e0; border-radius: 8px; font-size: 14px; transition: border 0.2s; outline: none; }
+.form-group input:focus { border-color: #1a1a2e; }
+.btn { width: 100%; padding: 12px; background: #1a1a2e; color: white; border: none; border-radius: 8px; font-size: 15px; font-weight: 600; cursor: pointer; transition: opacity 0.2s; }
+.btn:hover { opacity: 0.88; }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.link { text-align: center; margin-top: 20px; font-size: 13px; color: #666; }
+.link a { color: #1a1a2e; font-weight: 600; text-decoration: none; }
+.error { background: #fdecea; color: #c0392b; padding: 10px 14px; border-radius: 8px; font-size: 13px; margin-bottom: 16px; display: none; }
+.domain-hint { font-size: 12px; color: #aaa; margin-top: 4px; }
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="logo">
+    <h1>🎫 Ticket System</h1>
+    <p>Sales Complaint Management</p>
+  </div>
+  <div class="error" id="error-msg"></div>
+  <div class="form-group">
+    <label>Email Address</label>
+    <input type="email" id="email" placeholder="you@yourcompany.com" />
+    <div class="domain-hint">Only company emails allowed</div>
+  </div>
+  <div class="form-group">
+    <label>Password</label>
+    <input type="password" id="password" placeholder="••••••••" onkeydown="if(event.key==='Enter') login()" />
+  </div>
+  <button class="btn" id="login-btn" onclick="login()">Login</button>
+  <div class="link">Don't have an account? <a href="/register">Register here</a></div>
+</div>
+<script>
+async function login() {
+  const email = document.getElementById('email').value.trim();
+  const password = document.getElementById('password').value;
+  const btn = document.getElementById('login-btn');
+  const errEl = document.getElementById('error-msg');
+  errEl.style.display = 'none';
+  if (!email || !password) { showError('Please fill in all fields'); return; }
+  btn.disabled = true; btn.textContent = 'Logging in...';
+  try {
+    const res = await fetch('/api/auth/login', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({email, password}) });
+    const data = await res.json();
+    if (data.success) { window.location.href = '/dashboard'; }
+    else { showError(data.error || 'Login failed'); btn.disabled = false; btn.textContent = 'Login'; }
+  } catch(e) { showError('Something went wrong'); btn.disabled = false; btn.textContent = 'Login'; }
+}
+function showError(msg) { const el = document.getElementById('error-msg'); el.textContent = msg; el.style.display = 'block'; }
+</script>
+</body>
+</html>
